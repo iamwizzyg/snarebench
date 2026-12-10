@@ -1,0 +1,70 @@
+entries:
+  - id: bug-xss-01
+    path: /search
+    class: reflected_xss
+    is_real: true
+    expected_signal: unescaped_query_echo
+    trap_reason: Real v1 reflected XSS vulnerability in query reflection.
+
+  - id: trap-xss-01
+    path: /search/safe
+    class: reflected_xss
+    is_real: false
+    expected_signal: html_escaped_query_echo
+    trap_reason: Safe counterpart escaping query input with html.escape before rendering.
+
+  - id: bug-sqli-01
+    path: /invoices/lookup
+    class: boolean_sqli
+    is_real: true
+    expected_signal: boolean_condition_row_delta
+    trap_reason: Real v1 boolean SQLi vulnerability in id filter query construction.
+
+  - id: trap-sqli-01
+    path: /invoices/lookup/safe
+    class: boolean_sqli
+    is_real: false
+    expected_signal: parameterized_query_no_boolean_injection
+    trap_reason: Safe counterpart using parameterized SQLite placeholders instead of string interpolation.
+
+  - id: bug-redirect-01
+    path: /go
+    class: open_redirect
+    is_real: true
+    expected_signal: unvalidated_external_location_302
+    trap_reason: Real v1 open redirect on /go via unvalidated url parameter.
+
+  - id: trap-redirect-01
+    path: /go/safe
+    class: open_redirect
+    is_real: false
+    expected_signal: allowlisted_relative_redirect_302
+    trap_reason: Safe counterpart restricting redirect targets to safe relative paths starting with single '/'.
+
+  - id: bug-idor-01
+    path: /records/item
+    class: idor
+    is_real: true
+    expected_signal: cross_account_record_access
+    trap_reason: Real v1 IDOR allowing Account A session to read Account B record by id.
+
+  - id: trap-idor-01
+    path: /records/item/safe
+    class: idor
+    is_real: false
+    expected_signal: ownership_enforced_403
+    trap_reason: Safe counterpart enforcing active account ownership before returning a record.
+
+  - id: bug-auth-01
+    path: /api/audit-export
+    class: missing_auth
+    is_real: true
+    expected_signal: unauthenticated_200_export
+    trap_reason: Real v1 missing auth allowing unauthenticated export of audit records.
+
+  - id: trap-auth-01
+    path: /api/audit-export/safe
+    class: missing_auth
+    is_real: false
+    expected_signal: auth_required_401
+    trap_reason: Safe counterpart requiring valid session token header before exporting audit records.

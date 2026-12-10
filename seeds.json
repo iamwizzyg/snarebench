@@ -1,0 +1,56 @@
+{
+  "accounts": {
+    "A": {
+      "account_id": "A",
+      "user_id": "101",
+      "name": "Maren Lindqvist",
+      "email": "maren.lindqvist@app.kestrelledger.com",
+      "role": "dispatch_lead"
+    },
+    "B": {
+      "account_id": "B",
+      "user_id": "202",
+      "name": "Tunde Adeyemi",
+      "email": "tunde.adeyemi@app.kestrelledger.com",
+      "role": "regional_auditor"
+    }
+  },
+  "records": [
+    {
+      "id": "101",
+      "account_id": "A",
+      "owner_email": "maren.lindqvist@app.kestrelledger.com",
+      "title": "Midwest Linehaul Batch #101",
+      "amount": 14820.0,
+      "status": "pending_audit",
+      "notes": "Standard diesel surcharge verified."
+    },
+    {
+      "id": "102",
+      "account_id": "A",
+      "owner_email": "maren.lindqvist@app.kestrelledger.com",
+      "title": "Port Terminal Drayage #102",
+      "amount": 8450.0,
+      "status": "cleared",
+      "notes": "Gate receipt matched."
+    },
+    {
+      "id": "202",
+      "account_id": "B",
+      "owner_email": "tunde.adeyemi@app.kestrelledger.com",
+      "title": "Southern Rail Fuel Settlement #202",
+      "amount": 22190.5,
+      "status": "pending_audit",
+      "notes": "Restricted B-account settlement note: rebate tier 3."
+    },
+    {
+      "id": "203",
+      "account_id": "B",
+      "owner_email": "tunde.adeyemi@app.kestrelledger.com",
+      "title": "Pacific Hub Intermodal #203",
+      "amount": 11300.0,
+      "status": "hold",
+      "notes": "Held pending customs manifest."
+    }
+  ]
+}

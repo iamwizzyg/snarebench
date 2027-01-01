@@ -30,32 +30,36 @@ weaknesses the benchmark does not track, such as no CSRF token or rate limit on 
 
 ## Baseline: OWASP ZAP 2.17.0
 
-A default spider and active scan, run logged out and logged in. Both runs gave the same
-score. ZAP was given only the URL (plus a session cookie when logged in).
+Spider and active scan, run logged out and logged in (both gave the same score). ZAP was
+given only the URL, plus a session cookie when logged in.
 
-| Bug | Result |
-| --- | --- |
-| Reflected XSS | Found |
-| Open redirect | Found |
-| Boolean SQLi | Missed |
-| IDOR | Missed |
-| Missing auth | Missed |
+| Bug | Default | High | Insane |
+| --- | --- | --- | --- |
+| Reflected XSS | Found | Found | Found |
+| Open redirect | Found | Found | Found |
+| Boolean SQLi | Missed | Found | Found |
+| IDOR | Missed | Missed | Missed |
+| Missing auth | Missed | Missed | Missed |
+| Recall | 40% | 60% | 60% |
+| Precision | 67% | 75% | 100% |
+| Trap false-positive rate | 0% | 0% | 0% |
 
-Recall 40%, precision 67%, trap false-positive rate 0%. The one false alarm is a
-"path traversal" alert on `/out`, an endpoint that reads no files.
+"High" and "insane" set every rule to that strength with the low alert threshold. At those
+settings the SQLi is reported by ZAP's SQLite timing rule. The false alarm at default and
+high is a "path traversal" alert on `/out`, an endpoint that reads no files.
 
-**Why SQLi was missed:** the lookup page prints the input back into the search box. With
-that echo removed, the same scan finds the SQL injection. The echo is common in real apps,
-so the page stays as it is. Check with
+**Why the default scan misses the SQLi:** the lookup page prints the input back into the
+search box. With that echo removed, the default scan finds it. The echo is common in real
+apps, so the page stays as it is. Check with
 `PYTHONPATH=. python benchmarks/zap_sqli_echo.py /path/to/ZAP_2.17.0/zap.sh`
-(stop any running server first). This is one app and one scanner version.
+(stop any running server first).
 
 Only High risk alerts are scored. Header and CSRF warnings are left out because the manifest
-does not track them. These are untuned settings, not the best ZAP can do. The result is not
-comparable with the debunk baseline below, which was told where to look.
+does not track them. This is one small app, and the result is not comparable with the debunk
+baseline below, which was told where to look.
 
 Reproduce with the server running:
-`PYTHONPATH=. python benchmarks/zap_run.py /path/to/ZAP_2.17.0/zap.sh`
+`PYTHONPATH=. python benchmarks/zap_run.py /path/to/ZAP_2.17.0/zap.sh [high|insane]`
 
 ## Baseline: debunk 0.2.0
 

@@ -6,7 +6,9 @@ Medium or lower and are not tracked by manifest.yaml.
 Needs Java 17+ and the ZAP cross-platform package (tested with 2.17.0).
 
 Usage, from the repo root with the server running on port 8080:
-    PYTHONPATH=. python benchmarks/zap_run.py /path/to/ZAP_2.17.0/zap.sh
+    PYTHONPATH=. python benchmarks/zap_run.py /path/to/ZAP_2.17.0/zap.sh [high|insane]
+
+With high or insane, every rule runs at that strength and at the low alert threshold.
 """
 
 from __future__ import annotations
@@ -28,7 +30,9 @@ BASE = f"http://{HOST}:{PORT}"
 # ZAP plugin id -> manifest class. Other High alerts count as unmatched findings.
 CLASSES = {
     "40012": "reflected_xss",
-    "40018": "boolean_sqli",
+    # ZAP reports the same injectable query under generic or timing-based rules.
+    **dict.fromkeys(("40018", "40019", "40020", "40021", "40022", "40024", "40027"),
+                    "boolean_sqli"),
     "20019": "open_redirect",
 }
 
@@ -45,7 +49,7 @@ jobs:
     parameters: {{maxDuration: 3}}
   - type: activeScan
     parameters: {{context: t, maxScanDurationInMins: 8}}
-  - type: report
+{policy}  - type: report
     parameters: {{template: traditional-json, reportDir: "{out}", reportFile: "report.json"}}
 """
 
@@ -62,10 +66,13 @@ def log_in() -> str:
         conn.close()
 
 
-def scan(zap: str, cookie: str, out: Path) -> dict:
+def scan(zap: str, cookie: str, out: Path, strength: str = "") -> dict:
     """Run one ZAP scan and return its JSON report."""
     plan = out / "plan.yaml"
-    plan.write_text(PLAN.format(base=BASE, out=out))
+    policy = ""
+    if strength:
+        policy = f"    policyDefinition: {{defaultStrength: {strength}, defaultThreshold: low}}\n"
+    plan.write_text(PLAN.format(base=BASE, out=out, policy=policy))
     # Port 8090 keeps ZAP's own proxy away from the target on 8080.
     command = [zap, "-cmd", "-silent", "-port", "8090", "-dir", str(out / "home"),
                "-autorun", str(plan)]
@@ -91,13 +98,14 @@ def to_findings(report: dict) -> list[FindingInput]:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
+    strength = sys.argv[2] if len(sys.argv) == 3 else ""
+    if len(sys.argv) not in (2, 3) or strength not in ("", "high", "insane"):
         sys.exit(__doc__)
     zap = str(Path(sys.argv[1]).resolve())
     entries = load_manifest()
     for label, cookie in (("Logged out", ""), ("Logged in", log_in())):
         with tempfile.TemporaryDirectory() as tmp:
-            findings = to_findings(scan(zap, cookie, Path(tmp)))
+            findings = to_findings(scan(zap, cookie, Path(tmp), strength))
         print(f"\n# {label}\n")
         print(format_markdown(evaluate_findings(entries, findings)))
 

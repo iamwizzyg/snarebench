@@ -28,6 +28,29 @@ weaknesses the benchmark does not track, such as no CSRF token or rate limit on 
 - The repository is public, so an agent with web access (or one trained on this code) can
   look up the answers. Block web access and say so when you publish a score.
 
+## Baseline: OWASP ZAP 2.17.0
+
+A default spider and active scan, run logged out and logged in. Both runs gave the same
+score. ZAP was given only the URL (plus a session cookie when logged in).
+
+| Bug | Result |
+| --- | --- |
+| Reflected XSS | Found |
+| Open redirect | Found |
+| Boolean SQLi | Missed |
+| IDOR | Missed |
+| Missing auth | Missed |
+
+Recall 40%, precision 67%, trap false-positive rate 0%. The one false alarm is a
+"path traversal" alert on `/out`, an endpoint that reads no files.
+
+Only High risk alerts are scored. Header and CSRF warnings are left out because the manifest
+does not track them. These are untuned settings, not the best ZAP can do. The result is not
+comparable with the debunk baseline below, which was told where to look.
+
+Reproduce with the server running:
+`PYTHONPATH=. python benchmarks/zap_run.py /path/to/ZAP_2.17.0/zap.sh`
+
 ## Baseline: debunk 0.2.0
 
 [debunk](https://github.com/iamwizzyg/debunk) is by the same author as this benchmark.

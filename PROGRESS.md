@@ -24,8 +24,9 @@
   and unwired pages, stylesheet and account switch.
 - Step 21: Added live-server and leak tests, and a debunk verification baseline.
 - Step 22: Added login and sessions, replacing the account switcher.
+- Step 23: Added an OWASP ZAP 2.17.0 baseline (2 of 5 real, 0 of 5 traps).
 
 ## Known broken / gaps
 - Findings outside the manifest (for example login CSRF) are scored as false positives.
-- No scanner or agent (for example Strix) has been scored yet, only a verifier.
+- No AI agent (for example Strix) has been scored yet.
 - Deferred to v0.2: zero-JS pages mean no DOM XSS coverage in v1 (reflected XSS only).

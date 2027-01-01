@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from http.cookies import SimpleCookie
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 
 @dataclass
@@ -111,3 +111,25 @@ def build_request_context(
         headers=headers,
         body=body,
     )
+
+
+def active_account(ctx: RequestContext) -> str:
+    """Read the active account (A or B) from the cookie, defaulting to A."""
+    value = ctx.cookies.get("sb_account", "A").upper()
+    return value if value in ("A", "B") else "A"
+
+
+def is_local_path(target: str) -> bool:
+    """True only for same-site paths that no browser reads as another host.
+
+    Browsers treat a backslash like a slash and drop tabs and newlines, so
+    backslashes, whitespace, control and non-ASCII characters are all refused.
+    """
+    if not target.startswith("/") or target.startswith("//") or "\\" in target:
+        return False
+    return all("!" <= char <= "~" for char in target)
+
+
+def header_safe(value: str) -> str:
+    """Percent-encode anything that could break out of an HTTP header."""
+    return quote(value, safe="!#$%&'()*+,-./:;=?@[]_~\\")

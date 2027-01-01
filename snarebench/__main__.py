@@ -21,7 +21,9 @@ from snarebench.store import LedgerStore
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="snarebench", description="Kestrel Ledger benchmark target")
+    parser = argparse.ArgumentParser(
+        prog="snarebench", description="Kestrel Ledger benchmark target"
+    )
     sub = parser.add_subparsers(dest="command")
 
     serve_p = sub.add_parser("serve", help="Run the HTTP benchmark target server")
@@ -29,7 +31,6 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     serve_p.add_argument("--port", type=int, default=8080)
     serve_p.add_argument("--seed", type=int, default=0)
     serve_p.add_argument("--fixed-clock", default=None)
-    serve_p.add_argument("--manifest", default="manifest.yaml")
 
     eval_p = sub.add_parser("evaluate", help="Score scanner findings JSON against manifest.yaml")
     eval_p.add_argument("--findings", required=True, help="Path to JSON list of findings")
@@ -39,11 +40,14 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _run_serve(args: argparse.Namespace) -> int:
-    store = LedgerStore(seed=args.seed, fixed_clock=args.fixed_clock)
-    router, _ = build_router(store, manifest_path=Path(args.manifest))
+def make_server(host: str, port: int, store: LedgerStore) -> ThreadingHTTPServer:
+    """Create the HTTP server without starting it."""
+    router = build_router(store)
 
     class Handler(BaseHTTPRequestHandler):
+        server_version = "KestrelLedger"
+        sys_version = ""
+
         def _handle(self, method: str) -> None:
             content_len = int(self.headers.get("Content-Length", "0") or "0")
             body = self.rfile.read(content_len) if content_len > 0 else b""
@@ -51,6 +55,8 @@ def _run_serve(args: argparse.Namespace) -> int:
             ctx = build_request_context(method, self.path, hdrs, body=body)
             resp = router.dispatch(ctx)
             self.send_response(resp.status)
+            self.send_header("Content-Type", resp.content_type)
+            self.send_header("Content-Length", str(len(resp.body)))
             for k, v in resp.headers.items():
                 self.send_header(k, v)
             self.end_headers()
@@ -66,7 +72,12 @@ def _run_serve(args: argparse.Namespace) -> int:
         def log_message(self, fmt: str, *args: object) -> None:
             del fmt, args
 
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def _run_serve(args: argparse.Namespace) -> int:
+    store = LedgerStore(seed=args.seed, fixed_clock=args.fixed_clock or "")
+    server = make_server(args.host, args.port, store)
     print(f"Serving snarebench on http://{args.host}:{args.port}")
     try:
         server.serve_forever()
@@ -109,7 +120,6 @@ def main(argv: list[str] | None = None) -> int:
         args.port = 8080
         args.seed = 0
         args.fixed_clock = None
-        args.manifest = "manifest.yaml"
     return _run_serve(args)
 
 

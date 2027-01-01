@@ -1,19 +1,12 @@
-"""Boolean SQLi endpoint for v1 real vulnerability bug-sqli-01."""
+"""Lookup handler that builds SQL by string interpolation."""
 
 from __future__ import annotations
 
 import sqlite3
-from html import escape
 
-from snarebench.http_helpers import RequestContext, ResponseSpec
-from snarebench.layout import render_page
+from snarebench.http_helpers import RequestContext, ResponseSpec, active_account
 from snarebench.store import LedgerStore
-
-
-def _active_account(ctx: RequestContext) -> str:
-    """Read active account A or B from cookie, defaulting to A."""
-    val = ctx.cookies.get("sb_account", "A").upper()
-    return val if val in ("A", "B") else "A"
+from snarebench.views import lookup_page
 
 
 def _query_records(store: LedgerStore, raw_id: str) -> list[tuple[str, str, str]]:
@@ -39,37 +32,11 @@ def _query_records(store: LedgerStore, raw_id: str) -> list[tuple[str, str, str]
 
 
 def make_lookup_handler(store: LedgerStore):
-    """Create the GET handler for /invoices/lookup."""
+    """Create the injectable lookup handler."""
 
     def handle_lookup(ctx: RequestContext) -> ResponseSpec:
-        acct = _active_account(ctx)
         raw_id = ctx.param("id", "101")
         matches = _query_records(store, raw_id)
-        safe_id = escape(raw_id)
-        if matches:
-            items_html = "\n".join(
-                f"<li><span class='mono'>{escape(mid)}</span>: {escape(title)} "
-                f"({escape(status)})</li>"
-                for mid, title, status in matches
-            )
-            result_html = f"<p>Matched {len(matches)} invoice record(s).</p><ul>{items_html}</ul>"
-        else:
-            result_html = "<p>Matched 0 invoice records.</p>"
-
-        body = f"""
-        <section class="card">
-          <h1>Invoice Lookup</h1>
-          <p>Look up a settlement record by invoice ID on app.kestrelledger.com.</p>
-          <form method="get" action="/invoices/lookup">
-            <label for="id">Invoice ID</label><br>
-            <input id="id" name="id" type="text" value="{safe_id}">
-            <button type="submit">Lookup</button>
-          </form>
-          {result_html}
-        </section>
-        """
-        return ResponseSpec.html(
-            render_page("Invoice Lookup", body, active_account=acct, next_path="/invoices/lookup")
-        )
+        return lookup_page("/payments/lookup", raw_id, matches, active_account(ctx))
 
     return handle_lookup

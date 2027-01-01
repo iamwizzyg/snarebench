@@ -154,7 +154,8 @@ def render_page(
     {body_html}
   </main>
   <footer>
-    Kestrel Ledger Freight Treasury &middot; app.kestrelledger.com &middot; ops@app.kestrelledger.com
+    Kestrel Ledger Freight Treasury &middot; app.kestrelledger.com &middot;
+    ops@app.kestrelledger.com
   </footer>
 </body>
 </html>

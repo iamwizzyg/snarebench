@@ -19,7 +19,12 @@
 - Step 16: Added safe false-positive trap endpoints (`snarebench/traps.py`), paired `is_real: false` entries in `manifest.yaml`, and full canary + manifest suite verification.
 - Step 17: Wired full application router (`snarebench/app.py`), scoring/report formatters (`snarebench/report.py`), CLI `serve` and `evaluate` subcommands (`snarebench/__main__.py`), and `tests/test_report_and_app.py`.
 - Step 18: Updated `README.md` and `PROGRESS.md`, and verified the full `unittest` suite.
+- Step 19: Removed answer leaks (home-page answer table, `/safe` paths, "Hardened" headings).
+- Step 20: Fixed safe-redirect backslash bypass, header injection, missing Content-Type,
+  and unwired pages, stylesheet and account switch.
+- Step 21: Added live-server and leak tests, and a debunk verification baseline.
 
 ## Known broken / gaps
-- None yet.
+- No login wall, so the IDOR and missing-auth cases cannot be told apart from public data.
+- No scanner or agent (for example Strix) has been scored yet, only a verifier.
 - Deferred to v0.2: zero-JS pages mean no DOM XSS coverage in v1 (reflected XSS only).

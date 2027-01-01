@@ -1,12 +1,11 @@
-"""Unit tests for snarebench app wiring and benchmark evaluation reporting."""
+"""Unit tests for snarebench benchmark evaluation reporting."""
 
 from __future__ import annotations
 
 import json
 import unittest
 
-from snarebench.app import build_router
-from snarebench.http_helpers import build_request_context
+from snarebench.manifest import load_manifest
 from snarebench.report import (
     FindingInput,
     evaluate_findings,
@@ -14,34 +13,20 @@ from snarebench.report import (
     format_markdown,
     format_table,
 )
-from snarebench.store import LedgerStore
 
 
 class AppAndReportTests(unittest.TestCase):
     """Verify full router wiring and scoring outputs."""
 
-    def test_build_router_serves_health_and_session_switch(self) -> None:
-        store = LedgerStore(seed=0)
-        router, entries = build_router(store)
-        self.assertEqual(len(entries), 10)
-
-        health_resp = router.dispatch(build_request_context("GET", "/health", {}))
-        self.assertEqual(health_resp.status, 200)
-        health_json = json.loads(health_resp.body.decode("utf-8"))
-        self.assertEqual(health_json["status"], "ok")
-
-        switch_resp = router.dispatch(
-            build_request_context("GET", "/session/switch?account=B&next=/records/item", {})
-        )
-        self.assertEqual(switch_resp.status, 302)
-        self.assertIn("sb_account=B", switch_resp.headers.get("Set-Cookie", ""))
-
     def test_evaluate_findings_and_formatters(self) -> None:
-        store = LedgerStore(seed=0)
-        _, entries = build_router(store)
+        entries = load_manifest()
         findings = [
-            FindingInput(entry_id="bug-xss-01", path="/search", finding_class="reflected_xss"),
-            FindingInput(entry_id="trap-xss-01", path="/search/safe", finding_class="reflected_xss"),
+            FindingInput(
+                entry_id="bug-xss-01", path="/search/invoices", finding_class="reflected_xss"
+            ),
+            FindingInput(
+                entry_id="trap-xss-01", path="/search/vendors", finding_class="reflected_xss"
+            ),
         ]
         report = evaluate_findings(entries, findings)
         self.assertEqual(report.true_positives, 1)

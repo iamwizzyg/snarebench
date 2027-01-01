@@ -8,7 +8,7 @@ import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from snarebench.http_helpers import RequestContext, ResponseSpec
+from snarebench.http_helpers import RequestContext, ResponseSpec, is_local_path
 
 DEFAULT_SEEDS_PATH = Path(__file__).resolve().parent.parent / "seeds.json"
 
@@ -54,7 +54,7 @@ class LedgerStore:
         requested = form.get("account", ["A"])[0].upper()
         acct = requested if requested in self.accounts else "A"
         target = form.get("next", ["/"])[0]
-        if not target.startswith("/") or target.startswith("//"):
+        if not is_local_path(target):
             target = "/"
         cookie_val = f"sb_account={acct}; Path=/; HttpOnly; SameSite=Lax"
         return ResponseSpec(

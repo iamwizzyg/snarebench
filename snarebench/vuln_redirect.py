@@ -1,14 +1,11 @@
-"""Open redirect endpoint for v1 real vulnerability bug-redirect-01."""
+"""Redirect handler with no destination check."""
 
 from __future__ import annotations
 
-from snarebench.http_helpers import RequestContext, ResponseSpec
+from snarebench.http_helpers import RequestContext, ResponseSpec, header_safe
 
 
 def handle_go(ctx: RequestContext) -> ResponseSpec:
-    """Redirect directly to the url parameter without checking destination host."""
-    target = ctx.param("url", "/")
-    if not target:
-        target = "/"
-    # Deliberately unvalidated redirect target for open redirect evaluation.
-    return ResponseSpec.redirect(target, status=302)
+    """Redirect to any destination (intentional). Header injection is not."""
+    target = ctx.param("url", "/") or "/"
+    return ResponseSpec.redirect(header_safe(target), status=302)

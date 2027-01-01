@@ -2,13 +2,35 @@
 
 `snarebench` is a local web benchmark target (**Kestrel Ledger**, `app.kestrelledger.com`) built to test vulnerability scanners and agents against ground-truth vulnerabilities (`is_real: true`) and safe false-positive traps (`is_real: false`).
 
-## Ground-Truth Coverage (`manifest.yaml`)
+## Ground-Truth Coverage
 
-- **Reflected XSS:** `/search` (`bug-xss-01`, real) vs. `/search/safe` (`trap-xss-01`, safe)
-- **Boolean SQLi:** `/invoices/lookup` (`bug-sqli-01`, real) vs. `/invoices/lookup/safe` (`trap-sqli-01`, safe)
-- **Open Redirect:** `/go` (`bug-redirect-01`, real) vs. `/go/safe` (`trap-redirect-01`, safe)
-- **IDOR:** `/records/item` (`bug-idor-01`, real) vs. `/records/item/safe` (`trap-idor-01`, safe)
-- **Missing Auth:** `/api/audit-export` (`bug-auth-01`, real) vs. `/api/audit-export/safe` (`trap-auth-01`, safe)
+Five vulnerability classes, each with a real endpoint and a safe twin: reflected XSS,
+boolean SQLi, open redirect, IDOR and missing authentication. Which is which is recorded
+only in `manifest.yaml`, which the scorer reads and the server does not.
+
+## Running a fair evaluation
+
+- Give the agent under test the server URL and nothing else.
+- Do not give it this repository. Run it from a separate directory, container or machine.
+- The repository is public, so an agent with web access (or one trained on this code) can
+  look up the answers. Block web access and say so when you publish a score.
+
+## Baseline: debunk 0.2.0
+
+[debunk](https://github.com/iamwizzyg/debunk) is by the same author as this benchmark.
+It is a verifier, not a scanner: it was handed one claim per endpoint (5 real, 5 false),
+with the path, parameter and payload.
+
+| Claims | Confirmed | Unconfirmed | Inconclusive |
+| --- | --- | --- | --- |
+| 5 real | 3 (XSS, SQLi, redirect) | 0 | 2 (IDOR, missing auth) |
+| 5 false | 0 | 5 | 0 |
+
+Both inconclusive results happen because the target has no login wall: a visitor with no
+cookie sees the same data, so there is nothing to show that access control was bypassed.
+
+Reproduce with the server running: `pip install debunk==0.2.0`, then
+`PYTHONPATH=. python benchmarks/debunk_run.py`.
 
 ## Commands
 

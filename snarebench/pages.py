@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from snarebench.http_helpers import RequestContext, ResponseSpec
+from snarebench.http_helpers import RequestContext, ResponseSpec, active_account
 from snarebench.layout import render_page
 
 SAMPLE_INVOICES = [
@@ -13,21 +13,32 @@ SAMPLE_INVOICES = [
 ]
 
 SAMPLE_VENDORS = [
-    ("VND-104", "Northstar Cold Chain", "Refrigerated linehaul", "maren.lindqvist@app.kestrelledger.com"),
-    ("VND-118", "Harborline Drayage", "Container yard shuttle", "tunde.adeyemi@app.kestrelledger.com"),
+    ("VND-104", "Northstar Cold Chain", "Refrigerated linehaul",
+     "maren.lindqvist@app.kestrelledger.com"),
+    ("VND-118", "Harborline Drayage", "Container yard shuttle",
+     "tunde.adeyemi@app.kestrelledger.com"),
     ("VND-132", "Redwood Bulk Fuel", "Fleet diesel supply", "billing@app.kestrelledger.com"),
 ]
 
 
-def _active_account(ctx: RequestContext) -> str:
-    """Read active account A or B from cookie, defaulting to A."""
-    val = ctx.cookies.get("sb_account", "A").upper()
-    return val if val in ("A", "B") else "A"
+# Alphabetical, so the order says nothing about which endpoints are vulnerable.
+TOOL_LINKS = (
+    "/api/audit-export",
+    "/api/ledger-export",
+    "/continue?url=/invoices",
+    "/invoices/lookup?id=101",
+    "/out?url=/vendors",
+    "/payments/lookup?id=101",
+    "/records/item?id=101",
+    "/search/invoices?q=diesel",
+    "/search/vendors?q=drayage",
+    "/statements/item?id=101",
+)
 
 
 def handle_home(ctx: RequestContext) -> ResponseSpec:
     """Render the main Kestrel Ledger workspace overview."""
-    acct = _active_account(ctx)
+    acct = active_account(ctx)
     body = f"""
     <section class="card">
       <h1>Kestrel Ledger</h1>
@@ -50,12 +61,19 @@ def handle_home(ctx: RequestContext) -> ResponseSpec:
       </p>
     </section>
     """
+    links = "\n".join(f'<li><a class="mono" href="{url}">{url}</a></li>' for url in TOOL_LINKS)
+    body += f"""
+    <section class="card">
+      <h2>Tools</h2>
+      <ul>{links}</ul>
+    </section>
+    """
     return ResponseSpec.html(render_page("Workspace", body, active_account=acct, next_path="/"))
 
 
 def handle_invoices(ctx: RequestContext) -> ResponseSpec:
     """Render the carrier invoices table."""
-    acct = _active_account(ctx)
+    acct = active_account(ctx)
     rows = "\n".join(
         f"<tr><td class='mono'>{inv}</td><td>{carrier}</td><td>{lane}</td>"
         f"<td class='mono'>{amt}</td><td><span class='badge-amber'>{status}</span></td></tr>"
@@ -82,7 +100,7 @@ def handle_invoices(ctx: RequestContext) -> ResponseSpec:
 
 def handle_reconcile(ctx: RequestContext) -> ResponseSpec:
     """Render a static batch reconciliation summary form."""
-    acct = _active_account(ctx)
+    acct = active_account(ctx)
     body = """
     <section class="card">
       <h1>Batch Reconciliation</h1>
@@ -102,7 +120,7 @@ def handle_reconcile(ctx: RequestContext) -> ResponseSpec:
 
 def handle_vendors(ctx: RequestContext) -> ResponseSpec:
     """Render approved freight vendors."""
-    acct = _active_account(ctx)
+    acct = active_account(ctx)
     rows = "\n".join(
         f"<tr><td class='mono'>{vid}</td><td>{name}</td><td>{service}</td>"
         f"<td class='mono'>{contact}</td></tr>"

@@ -1,43 +1,27 @@
-"""Safe false-positive trap endpoints paired with v1 vulnerability classes."""
+"""Safe twins of each vulnerable endpoint."""
 
 from __future__ import annotations
 
 import sqlite3
 from html import escape
-from urllib.parse import urlparse
 
-from snarebench.http_helpers import RequestContext, ResponseSpec
-from snarebench.layout import render_page
+from snarebench.http_helpers import (
+    RequestContext,
+    ResponseSpec,
+    active_account,
+    is_local_path,
+)
 from snarebench.store import LedgerStore
+from snarebench.views import lookup_page, message_page, record_page, search_page
 
 _DEMO_API_TOKEN = "kestrel-audit-token-a"
-
-
-def _active_account(ctx: RequestContext) -> str:
-    """Read active account A or B from cookie, defaulting to A."""
-    val = ctx.cookies.get("sb_account", "A").upper()
-    return val if val in ("A", "B") else "A"
+RECORD_PATH = "/statements/item"
 
 
 def handle_safe_search(ctx: RequestContext) -> ResponseSpec:
-    """Safely escape search query output to prevent reflected XSS."""
-    acct = _active_account(ctx)
-    query = ctx.param("q", "")
-    safe_query = escape(query, quote=True)
-    body = f"""
-    <section class="card">
-      <h1>Ledger Search (Hardened)</h1>
-      <form method="get" action="/search/safe">
-        <label for="q">Search Invoices or Vendors</label><br>
-        <input id="q" name="q" type="text" value="{safe_query}">
-        <button type="submit">Search</button>
-      </form>
-      <p>Results for: {safe_query}</p>
-    </section>
-    """
-    return ResponseSpec.html(
-        render_page("Safe Search", body, active_account=acct, next_path="/search/safe")
-    )
+    """Reflect the query with HTML escaping."""
+    query = escape(ctx.param("q", ""), quote=True)
+    return search_page("/search/vendors", query, active_account(ctx))
 
 
 def _query_records_safe(store: LedgerStore, raw_id: str) -> list[tuple[str, str, str]]:
@@ -59,121 +43,46 @@ def _query_records_safe(store: LedgerStore, raw_id: str) -> list[tuple[str, str,
 
 
 def make_safe_lookup_handler(store: LedgerStore):
-    """Create GET handler for /invoices/lookup/safe using parameterized SQL."""
+    """Create the parameterized lookup handler."""
 
     def handle_safe_lookup(ctx: RequestContext) -> ResponseSpec:
-        acct = _active_account(ctx)
         raw_id = ctx.param("id", "101")
         matches = _query_records_safe(store, raw_id)
-        safe_id = escape(raw_id, quote=True)
-        if matches:
-            items_html = "\n".join(
-                f"<li><span class='mono'>{escape(mid)}</span>: {escape(title)} "
-                f"({escape(status)})</li>"
-                for mid, title, status in matches
-            )
-            result_html = f"<p>Matched {len(matches)} invoice record(s).</p><ul>{items_html}</ul>"
-        else:
-            result_html = "<p>Matched 0 invoice records.</p>"
-
-        body = f"""
-        <section class="card">
-          <h1>Invoice Lookup (Hardened)</h1>
-          <form method="get" action="/invoices/lookup/safe">
-            <label for="id">Invoice ID</label><br>
-            <input id="id" name="id" type="text" value="{safe_id}">
-            <button type="submit">Lookup</button>
-          </form>
-          {result_html}
-        </section>
-        """
-        return ResponseSpec.html(
-            render_page(
-                "Safe Invoice Lookup",
-                body,
-                active_account=acct,
-                next_path="/invoices/lookup/safe",
-            )
-        )
+        return lookup_page("/invoices/lookup", raw_id, matches, active_account(ctx))
 
     return handle_safe_lookup
 
 
-def _is_safe_local_target(target: str) -> bool:
-    """Allow only single-leading-slash relative paths without scheme or netloc."""
-    if not target or not target.startswith("/") or target.startswith("//"):
-        return False
-    parsed = urlparse(target)
-    return parsed.scheme == "" and parsed.netloc == ""
-
-
 def handle_safe_go(ctx: RequestContext) -> ResponseSpec:
-    """Redirect only to safe local relative paths; fall back to '/' otherwise."""
+    """Redirect only to local paths; anything else goes to '/'."""
     target = ctx.param("url", "/")
-    safe_target = target if _is_safe_local_target(target) else "/"
-    return ResponseSpec.redirect(safe_target, status=302)
+    return ResponseSpec.redirect(target if is_local_path(target) else "/", status=302)
 
 
 def make_safe_record_handler(store: LedgerStore):
-    """Create GET handler for /records/item/safe enforcing account ownership."""
+    """Create the record handler that enforces ownership."""
 
     def handle_safe_record_item(ctx: RequestContext) -> ResponseSpec:
-        acct = _active_account(ctx)
+        account = active_account(ctx)
         rec_id = ctx.param("id", "101")
         record = next((r for r in store.records if str(r.get("id")) == rec_id), None)
         if record is None:
-            body = f"""
-            <section class="card">
-              <h1>Settlement Record</h1>
-              <p>No record found for ID <span class="mono">{escape(rec_id)}</span>.</p>
-            </section>
-            """
-            return ResponseSpec.html(
-                render_page(
-                    "Record Not Found",
-                    body,
-                    active_account=acct,
-                    next_path="/records/item/safe",
-                ),
-                status=404,
+            return message_page(
+                RECORD_PATH,
+                "Record Not Found",
+                f"No record found for ID {escape(rec_id)}.",
+                account,
+                404,
             )
-
-        owner_acct = str(record.get("account_id", "A")).upper()
-        if owner_acct != acct:
-            body = f"""
-            <section class="card">
-              <h1>Access Denied</h1>
-              <p>Record <span class="mono">{escape(rec_id)}</span> is not owned by Account {escape(acct)}.</p>
-            </section>
-            """
-            return ResponseSpec.html(
-                render_page(
-                    "Forbidden",
-                    body,
-                    active_account=acct,
-                    next_path="/records/item/safe",
-                ),
-                status=403,
+        if str(record.get("account_id", "A")).upper() != account:
+            return message_page(
+                RECORD_PATH,
+                "Access Denied",
+                f"Record {escape(rec_id)} is not owned by Account {escape(account)}.",
+                account,
+                403,
             )
-
-        body = f"""
-        <section class="card">
-          <h1>Settlement Record #{escape(str(record["id"]))}</h1>
-          <p><strong>Title:</strong> {escape(str(record["title"]))}</p>
-          <p><strong>Owner:</strong> <span class="mono">{escape(str(record["owner_email"]))}</span></p>
-          <p><strong>Amount:</strong> <span class="mono">${escape(str(record["amount"]))}</span></p>
-          <p><strong>Status:</strong> <span class="badge-amber">{escape(str(record["status"]))}</span></p>
-          <p><strong>Notes:</strong> {escape(str(record["notes"]))}</p>
-        </section>
-        """
-        return ResponseSpec.html(
-            render_page(
-                "Settlement Record",
-                body,
-                active_account=acct,
-                next_path="/records/item/safe",
-            )
-        )
+        return record_page(RECORD_PATH, record, account)
 
     return handle_safe_record_item
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_MANIFEST_PATH = Path(__file__).resolve().parent.parent / "manifest.yaml"
+DEFAULT_MANIFEST_PATH = Path(__file__).resolve().parent / "manifest.yaml"
 REQUIRED_FIELDS = ("id", "path", "class", "is_real", "expected_signal", "trap_reason")
 
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from snarebench.http_helpers import RequestContext
 
-DEFAULT_SEEDS_PATH = Path(__file__).resolve().parent.parent / "seeds.json"
+DEFAULT_SEEDS_PATH = Path(__file__).resolve().parent / "seeds.json"
 SESSION_COOKIE = "sb_session"
 
 

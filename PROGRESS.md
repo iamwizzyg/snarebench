@@ -25,6 +25,7 @@
 - Step 21: Added live-server and leak tests, and a debunk verification baseline.
 - Step 22: Added login and sessions, replacing the account switcher.
 - Step 23: Added an OWASP ZAP 2.17.0 baseline (2 of 5 real, 0 of 5 traps).
+- Step 24: Fixed the installed package crash and recorded why ZAP misses the SQLi.
 
 ## Known broken / gaps
 - Findings outside the manifest (for example login CSRF) are scored as false positives.

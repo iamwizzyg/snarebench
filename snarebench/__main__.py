@@ -9,7 +9,7 @@ from pathlib import Path
 
 from snarebench.app import build_router
 from snarebench.http_helpers import build_request_context
-from snarebench.manifest import load_manifest
+from snarebench.manifest import DEFAULT_MANIFEST_PATH, load_manifest
 from snarebench.report import (
     FindingInput,
     evaluate_findings,
@@ -34,7 +34,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     eval_p = sub.add_parser("evaluate", help="Score scanner findings JSON against manifest.yaml")
     eval_p.add_argument("--findings", required=True, help="Path to JSON list of findings")
-    eval_p.add_argument("--manifest", default="manifest.yaml")
+    eval_p.add_argument("--manifest", default=str(DEFAULT_MANIFEST_PATH))
     eval_p.add_argument("--format", choices=("table", "json", "markdown"), default="table")
 
     return parser.parse_args(argv)

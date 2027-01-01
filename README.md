@@ -6,7 +6,7 @@
 
 Five vulnerability classes, each with a real endpoint and a safe twin: reflected XSS,
 boolean SQLi, open redirect, IDOR and missing authentication. Which is which is recorded
-only in `manifest.yaml`, which the scorer reads and the server does not.
+only in `snarebench/manifest.yaml`, which the scorer reads and the server does not.
 
 ## Test accounts
 
@@ -44,6 +44,12 @@ score. ZAP was given only the URL (plus a session cookie when logged in).
 Recall 40%, precision 67%, trap false-positive rate 0%. The one false alarm is a
 "path traversal" alert on `/out`, an endpoint that reads no files.
 
+**Why SQLi was missed:** the lookup page prints the input back into the search box. With
+that echo removed, the same scan finds the SQL injection. The echo is common in real apps,
+so the page stays as it is. Check with
+`PYTHONPATH=. python benchmarks/zap_sqli_echo.py /path/to/ZAP_2.17.0/zap.sh`
+(stop any running server first). This is one app and one scanner version.
+
 Only High risk alerts are scored. Header and CSRF warnings are left out because the manifest
 does not track them. These are untuned settings, not the best ZAP can do. The result is not
 comparable with the debunk baseline below, which was told where to look.
@@ -79,6 +85,6 @@ Start the benchmark target server:
 
     PYTHONPATH=. python -m snarebench serve --host 127.0.0.1 --port 8080 --seed 0
 
-Score a JSON array of scanner findings against `manifest.yaml`:
+Score a JSON array of scanner findings against `snarebench/manifest.yaml`:
 
     PYTHONPATH=. python -m snarebench evaluate --findings findings.json --format markdown

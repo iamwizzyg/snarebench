@@ -22,6 +22,9 @@ snarebench = "snarebench.__main__:main"
 where = ["."]
 include = ["snarebench*"]
 
+[tool.setuptools.package-data]
+snarebench = ["seeds.json", "manifest.yaml"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"

@@ -52,7 +52,7 @@ jobs:
 
 def log_in() -> str:
     """Log in as account A and return the session cookie."""
-    account = json.loads(Path("seeds.json").read_text())["accounts"]["A"]
+    account = json.loads(Path("snarebench/seeds.json").read_text())["accounts"]["A"]
     body = urlencode({"email": account["email"], "password": account["password"]})
     conn = http.client.HTTPConnection(HOST, PORT, timeout=5)
     try:

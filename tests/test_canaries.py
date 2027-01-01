@@ -128,7 +128,7 @@ class CanarySuite(unittest.TestCase):
     """Run canary checks and manifest consistency checks."""
 
     def test_v1_bugs_and_traps_canaries(self) -> None:
-        manifest_entries = load_manifest(Path("manifest.yaml"))
+        manifest_entries = load_manifest(Path("snarebench/manifest.yaml"))
         self.assertEqual(len(manifest_entries), 10)
 
         store = LedgerStore(seed=0)

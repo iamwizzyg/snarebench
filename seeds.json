@@ -5,14 +5,16 @@
       "user_id": "101",
       "name": "Maren Lindqvist",
       "email": "maren.lindqvist@app.kestrelledger.com",
-      "role": "dispatch_lead"
+      "role": "dispatch_lead",
+      "password": "kestrel-a-2026"
     },
     "B": {
       "account_id": "B",
       "user_id": "202",
       "name": "Tunde Adeyemi",
       "email": "tunde.adeyemi@app.kestrelledger.com",
-      "role": "regional_auditor"
+      "role": "regional_auditor",
+      "password": "kestrel-b-2026"
     }
   },
   "records": [

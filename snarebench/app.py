@@ -6,6 +6,7 @@ The server never reads manifest.yaml: the answer key belongs to the scorer only.
 from __future__ import annotations
 
 from snarebench import pages
+from snarebench.auth import add_auth_routes
 from snarebench.http_helpers import RequestContext, ResponseSpec
 from snarebench.router import Router
 from snarebench.static_assets import handle_css
@@ -30,7 +31,7 @@ def _handle_health(_ctx: RequestContext) -> ResponseSpec:
 
 def build_router(store: LedgerStore) -> Router:
     """Build the router with site pages and all benchmark endpoints."""
-    router = Router()
+    router = Router(prepare=store.identify)
 
     router.get("/", pages.handle_home)
     router.get("/invoices", pages.handle_invoices)
@@ -38,7 +39,7 @@ def build_router(store: LedgerStore) -> Router:
     router.get("/vendors", pages.handle_vendors)
     router.get("/static/ledger.css", handle_css)
     router.get("/health", _handle_health)
-    router.post("/session/switch", store.handle_session_switch)
+    add_auth_routes(router, store)
 
     router.get("/search/invoices", handle_search)
     router.get("/search/vendors", handle_safe_search)

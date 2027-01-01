@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from snarebench.http_helpers import RequestContext, ResponseSpec, active_account
+from snarebench.http_helpers import RequestContext, ResponseSpec
 from snarebench.store import LedgerStore
 from snarebench.views import lookup_page
 
@@ -37,6 +37,6 @@ def make_lookup_handler(store: LedgerStore):
     def handle_lookup(ctx: RequestContext) -> ResponseSpec:
         raw_id = ctx.param("id", "101")
         matches = _query_records(store, raw_id)
-        return lookup_page("/payments/lookup", raw_id, matches, active_account(ctx))
+        return lookup_page("/payments/lookup", raw_id, matches, ctx.account)
 
     return handle_lookup

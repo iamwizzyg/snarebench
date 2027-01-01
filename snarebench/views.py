@@ -26,7 +26,7 @@ def search_page(action: str, shown_query: str, account: str) -> ResponseSpec:
     </section>
     """
     return ResponseSpec.html(
-        render_page("Ledger Search", body, active_account=account, next_path=action)
+        render_page("Ledger Search", body, account)
     )
 
 
@@ -58,7 +58,7 @@ def lookup_page(
     </section>
     """
     return ResponseSpec.html(
-        render_page("Record Lookup", body, active_account=account, next_path=action)
+        render_page("Record Lookup", body, account)
     )
 
 
@@ -76,7 +76,7 @@ def record_page(action: str, record: dict[str, object], account: str) -> Respons
     </section>
     """
     return ResponseSpec.html(
-        render_page("Settlement Record", body, active_account=account, next_path=action)
+        render_page("Settlement Record", body, account)
     )
 
 
@@ -89,6 +89,6 @@ def message_page(action: str, title: str, message: str, account: str, status: in
     </section>
     """
     return ResponseSpec.html(
-        render_page(title, body, active_account=account, next_path=action),
+        render_page(title, body, account),
         status=status,
     )

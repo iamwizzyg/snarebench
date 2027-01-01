@@ -69,11 +69,6 @@ code, pre, .mono {
   cursor: pointer;
   color: var(--text);
 }
-.switcher button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #FFFFFF;
-}
 .container {
   max-width: 960px;
   margin: 0 auto;
@@ -114,17 +109,17 @@ footer {
 """.strip()
 
 
-def render_page(
-    title: str,
-    body_html: str,
-    active_account: str = "A",
-    next_path: str = "/",
-) -> str:
-    """Wrap body HTML in the Kestrel Ledger page shell with live A/B switcher."""
+def render_page(title: str, body_html: str, account: str = "") -> str:
+    """Wrap body HTML in the Kestrel Ledger page shell."""
     safe_title = escape(title)
-    safe_next = escape(next_path, quote=True)
-    a_cls = "active" if active_account == "A" else ""
-    b_cls = "active" if active_account == "B" else ""
+    if account:
+        session_html = (
+            '<form class="switcher" method="post" action="/logout">'
+            f'<span class="mono">Acct {escape(account)}</span>'
+            '<button type="submit">Log out</button></form>'
+        )
+    else:
+        session_html = '<span class="nav-links"><a href="/login">Log in</a></span>'
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -143,12 +138,7 @@ def render_page(
         <a href="/vendors">Vendors</a>
       </span>
     </div>
-    <form class="switcher" method="post" action="/session/switch">
-      <input type="hidden" name="next" value="{safe_next}">
-      <span class="mono">Acct {escape(active_account)}</span>
-      <button type="submit" name="account" value="A" class="{a_cls}">Account A</button>
-      <button type="submit" name="account" value="B" class="{b_cls}">Account B</button>
-    </form>
+    {session_html}
   </header>
   <main class="container">
     {body_html}

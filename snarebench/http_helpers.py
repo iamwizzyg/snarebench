@@ -19,6 +19,7 @@ class RequestContext:
     cookies: dict[str, str] = field(default_factory=dict)
     headers: dict[str, str] = field(default_factory=dict)
     body: bytes = b""
+    account: str = ""
 
     def param(self, name: str, default: str = "") -> str:
         """Return the first query parameter value for name or default."""
@@ -111,12 +112,6 @@ def build_request_context(
         headers=headers,
         body=body,
     )
-
-
-def active_account(ctx: RequestContext) -> str:
-    """Read the active account (A or B) from the cookie, defaulting to A."""
-    value = ctx.cookies.get("sb_account", "A").upper()
-    return value if value in ("A", "B") else "A"
 
 
 def is_local_path(target: str) -> bool:

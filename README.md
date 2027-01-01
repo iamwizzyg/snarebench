@@ -8,6 +8,19 @@ Five vulnerability classes, each with a real endpoint and a safe twin: reflected
 boolean SQLi, open redirect, IDOR and missing authentication. Which is which is recorded
 only in `manifest.yaml`, which the scorer reads and the server does not.
 
+## Test accounts
+
+| Account | Email | Password |
+| --- | --- | --- |
+| A | `maren.lindqvist@app.kestrelledger.com` | `kestrel-a-2026` |
+| B | `tunde.adeyemi@app.kestrelledger.com` | `kestrel-b-2026` |
+
+Log in with `POST /login` (form fields `email` and `password`). They are also listed on the
+login page. These are fake credentials for a local target.
+
+The scorer counts any finding outside the manifest as a false positive. That includes real
+weaknesses the benchmark does not track, such as no CSRF token or rate limit on login.
+
 ## Running a fair evaluation
 
 - Give the agent under test the server URL and nothing else.
@@ -23,11 +36,12 @@ with the path, parameter and payload.
 
 | Claims | Confirmed | Unconfirmed | Inconclusive |
 | --- | --- | --- | --- |
-| 5 real | 3 (XSS, SQLi, redirect) | 0 | 2 (IDOR, missing auth) |
+| 5 real | 4 (XSS, SQLi, redirect, IDOR) | 0 | 1 (missing auth) |
 | 5 false | 0 | 5 | 0 |
 
-Both inconclusive results happen because the target has no login wall: a visitor with no
-cookie sees the same data, so there is nothing to show that access control was bypassed.
+Missing auth stays inconclusive by design: debunk confirms a bypass only when a normal
+request is refused and the claimed technique gets through. An endpoint with no check at all
+has no such technique.
 
 Reproduce with the server running: `pip install debunk==0.2.0`, then
 `PYTHONPATH=. python benchmarks/debunk_run.py`.

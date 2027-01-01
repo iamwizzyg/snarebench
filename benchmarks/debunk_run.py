@@ -9,11 +9,12 @@ Usage, from the repo root with the server running on port 8080:
 
 from __future__ import annotations
 
+import http.client
 import json
 import subprocess
 import tempfile
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from snarebench.manifest import load_manifest
 from snarebench.report import FindingInput, evaluate_findings, format_markdown
@@ -30,7 +31,19 @@ CLAIMS = {
 }
 
 
-def build_claim(entry) -> dict:
+def log_in() -> str:
+    """Log in as account A and return the session cookie."""
+    account = json.loads(Path("seeds.json").read_text())["accounts"]["A"]
+    body = urlencode({"email": account["email"], "password": account["password"]})
+    conn = http.client.HTTPConnection("127.0.0.1", 8080, timeout=5)
+    try:
+        conn.request("POST", "/login", body=body)
+        return conn.getresponse().getheader("Set-Cookie").split(";")[0]
+    finally:
+        conn.close()
+
+
+def build_claim(entry, cookie: str) -> dict:
     kind, parameter, payload = CLAIMS[entry.entry_class]
     claim = {"id": entry.entry_id, "class": kind, "target": BASE + entry.path}
     if parameter:
@@ -41,7 +54,7 @@ def build_claim(entry) -> dict:
         claim["request"] = {
             "method": "GET",
             "url": f"{BASE}{entry.path}?{parameter}={quote(payload)}",
-            "headers": {"Cookie": "sb_account=A"},
+            "headers": {"Cookie": cookie},
         }
     if kind == "auth_bypass":
         claim["protected_text"] = "exported_records"
@@ -51,9 +64,10 @@ def build_claim(entry) -> dict:
 
 def main() -> None:
     entries = load_manifest()
+    cookie = log_in()
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "findings.json"
-        findings = [build_claim(e) for e in entries]
+        findings = [build_claim(e, cookie) for e in entries]
         path.write_text(json.dumps({"schema_version": 1, "findings": findings}))
         run = subprocess.run(
             ["debunk", str(path)], capture_output=True, text=True, check=False

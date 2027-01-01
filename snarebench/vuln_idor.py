@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from html import escape
 
-from snarebench.http_helpers import RequestContext, ResponseSpec, active_account
+from snarebench.auth import login_redirect
+from snarebench.http_helpers import RequestContext, ResponseSpec
 from snarebench.store import LedgerStore
 from snarebench.views import message_page, record_page
 
@@ -15,7 +16,9 @@ def make_record_handler(store: LedgerStore):
     """Create the handler. The missing ownership check is intentional."""
 
     def handle_record_item(ctx: RequestContext) -> ResponseSpec:
-        account = active_account(ctx)
+        account = ctx.account
+        if not account:
+            return login_redirect()
         rec_id = ctx.param("id", "101")
         record = next((r for r in store.records if str(r.get("id")) == rec_id), None)
         if record is None:

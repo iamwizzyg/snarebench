@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from snarebench.http_helpers import RequestContext, ResponseSpec, active_account
+from snarebench.auth import login_redirect
+from snarebench.http_helpers import RequestContext, ResponseSpec
 from snarebench.layout import render_page
 
 SAMPLE_INVOICES = [
@@ -38,18 +39,12 @@ TOOL_LINKS = (
 
 def handle_home(ctx: RequestContext) -> ResponseSpec:
     """Render the main Kestrel Ledger workspace overview."""
-    acct = active_account(ctx)
-    body = f"""
+    body = """
     <section class="card">
       <h1>Kestrel Ledger</h1>
       <p>
         Freight settlement and invoice reconciliation for regional dispatch teams.
-        Active session profile: <span class="mono">Account {acct}</span> on
-        <span class="mono">app.kestrelledger.com</span>.
-      </p>
-      <p>
-        Use the top bar to switch between Account A and Account B while reviewing
-        pending carrier batches and fuel settlement entries.
+        Log in to review invoices, vendors and settlement records.
       </p>
     </section>
     <section class="card">
@@ -68,12 +63,14 @@ def handle_home(ctx: RequestContext) -> ResponseSpec:
       <ul>{links}</ul>
     </section>
     """
-    return ResponseSpec.html(render_page("Workspace", body, active_account=acct, next_path="/"))
+    return ResponseSpec.html(render_page("Workspace", body, ctx.account))
 
 
 def handle_invoices(ctx: RequestContext) -> ResponseSpec:
     """Render the carrier invoices table."""
-    acct = active_account(ctx)
+    if not ctx.account:
+        return login_redirect()
+    acct = ctx.account
     rows = "\n".join(
         f"<tr><td class='mono'>{inv}</td><td>{carrier}</td><td>{lane}</td>"
         f"<td class='mono'>{amt}</td><td><span class='badge-amber'>{status}</span></td></tr>"
@@ -94,13 +91,15 @@ def handle_invoices(ctx: RequestContext) -> ResponseSpec:
     </section>
     """
     return ResponseSpec.html(
-        render_page("Invoices", body, active_account=acct, next_path="/invoices")
+        render_page("Invoices", body, acct)
     )
 
 
 def handle_reconcile(ctx: RequestContext) -> ResponseSpec:
     """Render a static batch reconciliation summary form."""
-    acct = active_account(ctx)
+    if not ctx.account:
+        return login_redirect()
+    acct = ctx.account
     body = """
     <section class="card">
       <h1>Batch Reconciliation</h1>
@@ -114,13 +113,15 @@ def handle_reconcile(ctx: RequestContext) -> ResponseSpec:
     </section>
     """
     return ResponseSpec.html(
-        render_page("Reconcile", body, active_account=acct, next_path="/reconcile")
+        render_page("Reconcile", body, acct)
     )
 
 
 def handle_vendors(ctx: RequestContext) -> ResponseSpec:
     """Render approved freight vendors."""
-    acct = active_account(ctx)
+    if not ctx.account:
+        return login_redirect()
+    acct = ctx.account
     rows = "\n".join(
         f"<tr><td class='mono'>{vid}</td><td>{name}</td><td>{service}</td>"
         f"<td class='mono'>{contact}</td></tr>"
@@ -141,5 +142,5 @@ def handle_vendors(ctx: RequestContext) -> ResponseSpec:
     </section>
     """
     return ResponseSpec.html(
-        render_page("Vendors", body, active_account=acct, next_path="/vendors")
+        render_page("Vendors", body, acct)
     )

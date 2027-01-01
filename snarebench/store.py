@@ -5,12 +5,14 @@ from __future__ import annotations
 import copy
 import json
 import random
+import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from snarebench.http_helpers import RequestContext, ResponseSpec, is_local_path
+from snarebench.http_helpers import RequestContext
 
 DEFAULT_SEEDS_PATH = Path(__file__).resolve().parent.parent / "seeds.json"
+SESSION_COOKIE = "sb_session"
 
 
 @dataclass
@@ -23,6 +25,7 @@ class LedgerStore:
     rng: random.Random = field(init=False)
     accounts: dict[str, dict[str, str]] = field(init=False)
     records: list[dict[str, object]] = field(init=False)
+    sessions: dict[str, str] = field(init=False, repr=False)
     _initial_accounts: dict[str, dict[str, str]] = field(init=False, repr=False)
     _initial_records: list[dict[str, object]] = field(init=False, repr=False)
 
@@ -41,6 +44,7 @@ class LedgerStore:
         self.rng = random.Random(self.seed)
         self.accounts = copy.deepcopy(self._initial_accounts)
         self.records = copy.deepcopy(self._initial_records)
+        self.sessions = {}
 
     def current_clock(self) -> str:
         """Return the frozen clock string if set, else a deterministic seed label."""
@@ -48,17 +52,19 @@ class LedgerStore:
             return self.fixed_clock
         return f"2026-12-10T00:00:00Z(seed={self.seed})"
 
-    def handle_session_switch(self, ctx: RequestContext) -> ResponseSpec:
-        """Switch active Account A/B cookie and redirect back to next path."""
-        form = ctx.form_data()
-        requested = form.get("account", ["A"])[0].upper()
-        acct = requested if requested in self.accounts else "A"
-        target = form.get("next", ["/"])[0]
-        if not is_local_path(target):
-            target = "/"
-        cookie_val = f"sb_account={acct}; Path=/; HttpOnly; SameSite=Lax"
-        return ResponseSpec(
-            status=302,
-            body=b"",
-            headers={"Location": target, "Set-Cookie": cookie_val},
-        )
+    def log_in(self, email: str, password: str) -> str | None:
+        """Return a new session token if the credentials match, else None."""
+        for account, user in self.accounts.items():
+            if user["email"] == email and user["password"] == password:
+                token = secrets.token_urlsafe(24)
+                self.sessions[token] = account
+                return token
+        return None
+
+    def log_out(self, token: str) -> None:
+        """Forget a session token."""
+        self.sessions.pop(token, None)
+
+    def identify(self, ctx: RequestContext) -> None:
+        """Set ctx.account from the session cookie ('' when not logged in)."""
+        ctx.account = self.sessions.get(ctx.cookies.get(SESSION_COOKIE, ""), "")

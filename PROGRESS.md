@@ -23,8 +23,9 @@
 - Step 20: Fixed safe-redirect backslash bypass, header injection, missing Content-Type,
   and unwired pages, stylesheet and account switch.
 - Step 21: Added live-server and leak tests, and a debunk verification baseline.
+- Step 22: Added login and sessions, replacing the account switcher.
 
 ## Known broken / gaps
-- No login wall, so the IDOR and missing-auth cases cannot be told apart from public data.
+- Findings outside the manifest (for example login CSRF) are scored as false positives.
 - No scanner or agent (for example Strix) has been scored yet, only a verifier.
 - Deferred to v0.2: zero-JS pages mean no DOM XSS coverage in v1 (reflected XSS only).

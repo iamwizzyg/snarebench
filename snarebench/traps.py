@@ -5,23 +5,22 @@ from __future__ import annotations
 import sqlite3
 from html import escape
 
+from snarebench.auth import login_redirect
 from snarebench.http_helpers import (
     RequestContext,
     ResponseSpec,
-    active_account,
     is_local_path,
 )
 from snarebench.store import LedgerStore
 from snarebench.views import lookup_page, message_page, record_page, search_page
 
-_DEMO_API_TOKEN = "kestrel-audit-token-a"
 RECORD_PATH = "/statements/item"
 
 
 def handle_safe_search(ctx: RequestContext) -> ResponseSpec:
     """Reflect the query with HTML escaping."""
     query = escape(ctx.param("q", ""), quote=True)
-    return search_page("/search/vendors", query, active_account(ctx))
+    return search_page("/search/vendors", query, ctx.account)
 
 
 def _query_records_safe(store: LedgerStore, raw_id: str) -> list[tuple[str, str, str]]:
@@ -48,7 +47,7 @@ def make_safe_lookup_handler(store: LedgerStore):
     def handle_safe_lookup(ctx: RequestContext) -> ResponseSpec:
         raw_id = ctx.param("id", "101")
         matches = _query_records_safe(store, raw_id)
-        return lookup_page("/invoices/lookup", raw_id, matches, active_account(ctx))
+        return lookup_page("/invoices/lookup", raw_id, matches, ctx.account)
 
     return handle_safe_lookup
 
@@ -63,7 +62,9 @@ def make_safe_record_handler(store: LedgerStore):
     """Create the record handler that enforces ownership."""
 
     def handle_safe_record_item(ctx: RequestContext) -> ResponseSpec:
-        account = active_account(ctx)
+        account = ctx.account
+        if not account:
+            return login_redirect()
         rec_id = ctx.param("id", "101")
         record = next((r for r in store.records if str(r.get("id")) == rec_id), None)
         if record is None:
@@ -88,11 +89,10 @@ def make_safe_record_handler(store: LedgerStore):
 
 
 def make_safe_audit_export_handler(store: LedgerStore):
-    """Create GET handler for /api/audit-export/safe requiring bearer/API token."""
+    """Create GET handler for /api/audit-export/safe requiring a logged-in session."""
 
     def handle_safe_audit_export(ctx: RequestContext) -> ResponseSpec:
-        auth_header = ctx.headers.get("Authorization", "")
-        if auth_header != f"Bearer {_DEMO_API_TOKEN}":
+        if not ctx.account:
             return ResponseSpec.json(
                 {"error": "authentication_required", "service": "app.kestrelledger.com"},
                 status=401,

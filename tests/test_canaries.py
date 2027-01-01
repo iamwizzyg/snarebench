@@ -14,6 +14,12 @@ from snarebench.router import Router
 from snarebench.store import LedgerStore
 
 
+def session_cookie(store: LedgerStore) -> dict[str, str]:
+    """Log in as account A and return the request headers for that session."""
+    user = store.accounts["A"]
+    return {"Cookie": f"sb_session={store.log_in(user['email'], user['password'])}"}
+
+
 def _check_reflected_xss(router: Router, store: LedgerStore) -> None:
     del store
     payload = "<script>alert(1)</script>"
@@ -79,23 +85,29 @@ def _check_trap_redirect(router: Router, store: LedgerStore) -> None:
 
 
 def _check_idor(router: Router, store: LedgerStore) -> None:
-    del store
+    _check_anonymous_blocked(router, store)
     resp = router.dispatch(
-        build_request_context("GET", "/records/item?id=202", {"Cookie": "sb_account=A"})
+        build_request_context("GET", "/records/item?id=202", session_cookie(store))
     )
     assert resp.status == 200
     assert b"tunde.adeyemi@app.kestrelledger.com" in resp.body
 
 
 def _check_trap_idor(router: Router, store: LedgerStore) -> None:
-    del store
     resp = router.dispatch(
         build_request_context(
-            "GET", "/statements/item?id=202", {"Cookie": "sb_account=A"}
+            "GET", "/statements/item?id=202", session_cookie(store)
         )
     )
     assert resp.status == 403
     assert b"tunde.adeyemi@app.kestrelledger.com" not in resp.body
+
+
+def _check_anonymous_blocked(router: Router, store: LedgerStore) -> None:
+    del store
+    for path in ("/records/item?id=202", "/statements/item?id=202"):
+        resp = router.dispatch(build_request_context("GET", path, {}))
+        assert resp.status == 302 and resp.headers["Location"] == "/login"
 
 
 def _check_missing_auth(router: Router, store: LedgerStore) -> None:
